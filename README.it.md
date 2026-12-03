@@ -7,6 +7,9 @@ Correzioni non ufficiali per il programma di configurazione della tastiera **Wei
 produttore: questa patch li sistema sulla tua copia installata, senza toccare il firmware della
 tastiera. Il repository non contiene codice del produttore.
 
+> **Novità: [Better D75](#better-d75-illuminazione-avanzata)**, un programma nuovo per le luci
+> della tastiera con effetti reattivi, livelli e profili per programma.
+
 ## Perché esiste
 
 Sono italiano e uso la D75 con il **layout americano**, che non ha le lettere accentate
@@ -161,4 +164,97 @@ Il software è un'app Electron 4. Lo script modifica `resources\app.asar` della 
 
 ---
 
-*Patch non ufficiale, non collegata a Weikav. Usala a tuo rischio: tieni sempre il backup.*
+## Better D75 (illuminazione avanzata)
+
+<img src="BetterD75/Assets/BetterD75.png" width="72" align="right" alt="Better D75">
+
+**Better D75** è un programma nuovo, scritto da zero, che gestisce le luci della D75 in modo
+molto più flessibile del software originale, con un approccio simile a quello dei software
+"da gaming" più completi. Non modifica il software originale e non serve la patch.
+
+### Cosa sa fare
+
+- **Effetti a livelli**: componi più effetti uno sopra l'altro, ognuno con la sua opacità,
+  il suo modo di fondersi e i suoi tasti.
+- **Reattivo**: il tasto premuto si illumina e si spegne nel **tempo che scegli** (da 50 ms a
+  10 s), può restare acceso finché lo tieni premuto e sfumare verso un secondo colore.
+- **Increspatura**: un'onda parte dal tasto premuto (velocità, spessore e durata regolabili).
+- **Onda, ciclo spettro, respiro, luce stellare, fuoco**, **colore fisso** e **colori per tasto**
+  (dipingi la tastiera con il mouse o premendo i tasti; i tasti colorati possono restare accesi
+  o accendersi solo quando li premi).
+- **20 preset pronti** (classici, atmosfere, lavoro, gioco) da provare con un clic e salvare come profilo.
+  Con **+ Aggiungi effetto → Da un preset** aggiungi gli effetti di un preset sopra ai tuoi.
+- **Anteprima dal vivo** della tastiera nel programma (60 fotogrammi al secondo).
+- **Profili** con **cambio automatico** in base al programma in primo piano (es. un gioco).
+- **Profili con il tuo nome**: salva le luci attuali, o un preset, come nuovo profilo; rinomina qualsiasi profilo.
+- Importa/esporta i profili per condividerli.
+- Interfaccia in **italiano o inglese** (Impostazioni → Lingua; di base segue la lingua di Windows).
+- **Cavo USB** e **ricevitore 2.4 GHz** (`0603:0352`). In 2.4 GHz la tastiera mostra l'illuminazione
+  salvata scelta nelle Impostazioni (come fa il software originale) e Better D75 la cambia quando cambia
+  il profilo; mappatura tasti, macro e standby funzionano come via cavo (lo standby usa il timer della
+  tastiera). Gli effetti animati in 2.4 GHz sono un'opzione sperimentale (10 aggiornamenti/s).
+  Il Bluetooth non è supportato.
+- Luminosità generale, pausa, icona vicino all'orologio, avvio con Windows.
+- **Standby delle luci**: si spengono dopo 1, 2, 5, 10 minuti (o un tempo a scelta fino a 30)
+  senza usare tastiera e mouse, e si riaccendono al primo tocco.
+- Quando chiudi Better D75 la tastiera resta con **colori fissi** (l'ultimo fotogramma),
+  con un **effetto integrato** a scelta, oppure spenta.
+- **Tasti** (scheda *Tasti*): ogni tasto può diventare un altro tasto, una scorciatoia
+  (es. Ctrl+C), un tasto multimediale o del mouse, una **macro** registrata, oppure essere
+  disattivato; anche le combinazioni **Fn + tasto**. Tutto viene scritto nella memoria della
+  tastiera, quindi funziona anche a programma chiuso. Fino a 10 macro da 84 passi.
+  La tastiera non permette di leggere i tasti già impostati: alla prima modifica Better D75
+  riscrive tutta la mappa (di base con il Ctrl destro che fa da Alt destro).
+
+### Come si usa
+
+1. Chiudi il programma originale **D75 Keyboard** (anche dall'icona vicino all'orologio):
+   se restano aperti tutti e due, si contendono le luci.
+2. Dalla pagina *Releases* del repository scarica **`BetterD75-Setup.exe`** e avvialo: installa
+   Better D75 per il tuo utente (senza permessi di amministratore), con collegamento nel menu Start
+   e, se vuoi, sul desktop e all'avvio di Windows. Gli **aggiornamenti arrivano dall'app**: quando
+   esce una nuova versione compare un avviso con «Aggiorna ora», che scarica il setup da questa pagina
+   *Releases*, lo installa e riapre il programma (impostazioni e profili restano). Si disinstalla da *Impostazioni di Windows → App installate*.
+   In alternativa c'è `BetterD75.exe`, la versione portatile che non si installa.
+3. Al primo avvio un **tour guidato** (che puoi saltare) mostra dove si trova tutto; lo rivedi da
+   *Impostazioni*.
+4. Nella scheda **Illuminazione** aggiungi livelli e regolali; le modifiche sono immediate e
+   salvate da sole.
+
+Windows potrebbe mostrare l'avviso SmartScreen («PC protetto da Windows») perché il programma
+non è firmato: *Ulteriori informazioni → Esegui comunque*.
+
+**Cosa funziona a programma chiuso:** la mappatura dei tasti, le macro e l'illuminazione salvata
+nella tastiera (scelta in *Impostazioni*). Gli effetti animati e reattivi, il cambio automatico
+dei profili e lo standby gestito da Better D75 richiedono che il programma sia aperto (anche solo
+vicino all'orologio).
+
+Gli effetti sono calcolati dal PC e inviati alla tastiera fino a 30 volte al secondo, e solo
+quando i colori cambiano: funzionano finché Better D75 è aperto (anche solo nella barra vicino
+all'orologio). Se mentre scrivi noti lettere ripetute o tasti in ritardo, abbassa gli
+aggiornamenti al secondo in **Impostazioni**: i colori passano sulla stessa interfaccia USB dei tasti.
+
+### Compilarlo
+
+Serve il [.NET 10 SDK](https://dotnet.microsoft.com/download). Doppio clic su
+`BetterD75\Build-BetterD75.bat`: crea in `BetterD75\dist` sia `BetterD75.exe`, un unico file che
+funziona anche dove .NET non è installato, sia `BetterD75-Setup.exe`, l'installazione che lo contiene
+(progetto in `BetterD75\Setup`, usa il .NET Framework 4.8 già presente in Windows 10 e 11).
+
+### Come funziona (dettagli tecnici)
+
+Il protocollo è stato ricavato dal software originale. La D75 (USB `0603:0351`) espone tre
+interfacce HID dedicate alle luci:
+
+| Interfaccia | Report | Uso |
+|---|---|---|
+| `FF02/0001` | feature 7, 620 byte | effetti integrati (`07 02 01 … effetto, luminosità 0-4, velocità 1-5, colore`) e colori fissi per tasto (`07 07` + RGB) |
+| `FF03/0001` | feature 8, 8 byte | `08 06`: "segue un fotogramma" |
+| `FF55/0202` | output 6, 64 byte | fotogramma in 5 pagine da 62 byte, 3 byte RGB per posizione della matrice (6 × 17) |
+
+Le pressioni dei tasti arrivano tramite *Raw Input* di Windows, che indica anche da quale
+tastiera provengono (nessun hook, nessuna iniezione).
+
+---
+
+*Patch e programma non ufficiali, non collegati a Weikav. Usali a tuo rischio: tieni sempre il backup.*

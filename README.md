@@ -7,6 +7,8 @@ Unofficial fixes for the **Weikav D75** keyboard configuration software
 fixed. This patch repairs them on your own installed copy. It does not touch the keyboard
 firmware, and the repository contains no vendor code.
 
+> **New: [Better D75](#better-d75-advanced-lighting)**, a new lighting app for the keyboard with reactive effects, layers and per-program profiles.
+
 ## Why this exists
 
 I'm Italian and I use the D75 with the **US layout**, which has no accented letters
@@ -158,4 +160,70 @@ The software is an Electron 4 app. The script edits `resources\app.asar` from yo
 
 ---
 
-*Unofficial patch, not affiliated with Weikav. Use it at your own risk and keep the backup.*
+## Better D75 (advanced lighting)
+
+<img src="BetterD75/Assets/BetterD75.png" width="72" align="right" alt="Better D75">
+
+**Better D75** is a new program, written from scratch, that drives the D75 lighting far more
+flexibly than the vendor software, in the style of the more complete "gaming" suites. It does
+not modify the vendor software and does not need the patch.
+
+- **Layered effects**, each with its own opacity, blend mode and key selection.
+- **Reactive**: the pressed key lights up and fades out over the **time you choose**
+  (50 ms to 10 s), optionally staying lit while held and fading through a second colour.
+- **Ripple** from the pressed key, **wave, spectrum cycle, breathing, starlight, fire**,
+  **static colour** and **per-key colours** (paint the keyboard with the mouse or by pressing keys;
+  painted keys can stay lit or light up only when pressed).
+- **+ Add effect** also adds a whole preset's effects on top of your current ones.
+- **20 ready-made presets** (classic, ambient, work, gaming): try them with one click and save them as profiles.
+- **Live preview** (60 fps), **profiles** with **automatic switching** by foreground program,
+  profile import/export, global brightness, pause, tray icon, start with Windows.
+- **Named profiles**: save the current lighting, or a preset, as a new profile with your own name; rename any profile.
+- **English or Italian** interface (Settings → Language; by default it follows Windows).
+- When Better D75 closes, the keyboard keeps **static colours** (the last frame), a
+  **built-in effect** of your choice, or turns off.
+- **Lighting standby**: lights fade out after 1, 2, 5, 10 minutes (or a custom time up to 30)
+  without keyboard or mouse input, and come back on the first touch.
+- **Keys** tab: turn any key into another key, a shortcut (e.g. Ctrl+C), a media or mouse
+  button, a recorded **macro**, or disable it; **Fn + key** combinations too. Everything is
+  stored in the keyboard, so it works with the app closed. Up to 10 macros of 84 steps.
+  The keyboard cannot report its current key map: the first change rewrites the whole map
+  (by default with Right Ctrl acting as Right Alt).
+- **USB cable** and **2.4 GHz receiver** (`0603:0352`). Over 2.4 GHz the keyboard shows the stored
+  lighting chosen in Settings (as the vendor software does) and Better D75 changes it when the profile
+  changes; key mapping, macros and standby work as on the cable (standby uses the keyboard's own timer).
+  Animated effects over 2.4 GHz are an experimental option (10 updates/s). Bluetooth is not supported.
+
+**Install:** close the vendor **D75 Keyboard** app first (both would fight over the LEDs), then
+download **`BetterD75-Setup.exe`** from the *Releases* page and run it. It installs for your user only
+(no administrator rights), with a Start menu shortcut and, optionally, a desktop shortcut and start with
+Windows. **Updates come through the app**: when a new version is out, a banner offers «Update now»,
+which downloads the setup from the *Releases* page, installs it and reopens the app (settings and
+profiles are kept). Uninstall from *Windows
+Settings → Installed apps*. `BetterD75.exe` is the portable version that needs no install.
+On first start a **guided tour** (skippable, replayable from Settings) shows where everything is.
+Windows SmartScreen may warn because the program is not signed: *More info → Run anyway*.
+
+**With the app closed** the keyboard keeps its key mapping, macros and stored lighting (chosen in
+Settings). Animated and reactive effects, automatic profile switching and Better D75's standby need
+the app running (it can stay in the tray).
+
+Effects are computed on the PC and streamed to the keyboard up to 30 times
+per second, only when the colours change, while Better D75 runs (it can stay in the tray). If you
+notice repeated or delayed keys while typing, lower the update rate in Settings: the LED data
+shares the USB interface with the keys.
+
+To build it you need the [.NET 10 SDK](https://dotnet.microsoft.com/download): run
+`BetterD75\Build-BetterD75.bat`, which creates in `BetterD75\dist` both a single self-contained
+`BetterD75.exe` and `BetterD75-Setup.exe`, the installer containing it (project in `BetterD75\Setup`,
+built on .NET Framework 4.8, which ships with Windows 10 and 11).
+
+**Protocol** (USB `0603:0351`): `FF02/0001` feature report 7 (620 bytes) sets built-in effects
+(`07 02 01`) and static per-key colours (`07 07` + RGB); `FF03/0001` feature report 8 sends
+`08 06` ("frame follows"); `FF55/0202` output report 6 carries the frame in 5 pages of 62 bytes,
+3 RGB bytes per matrix position (6 × 17). Key presses come from Windows Raw Input, which also
+tells which keyboard sent them.
+
+---
+
+*Unofficial patch and program, not affiliated with Weikav. Use them at your own risk and keep the backup.*

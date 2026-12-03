@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Installer for Better D75. Targets .NET Framework 4.8, which ships with Windows 10 and 11,
+    so the setup itself needs nothing installed and stays small: its payload is the self-contained
+    BetterD75.exe built into ..\dist (run Build-BetterD75.bat, which builds both).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>BetterD75-Setup</AssemblyName>
+    <RootNamespace>BetterD75.Setup</RootNamespace>
+    <ApplicationIcon>..\Assets\BetterD75.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\dist\BetterD75.exe" LogicalName="BetterD75.exe" />
+    <EmbeddedResource Include="..\Assets\BetterD75.png" LogicalName="BetterD75.png" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,7 @@
+BetterD75/bin/
+BetterD75/obj/
+BetterD75/dist/
+BetterD75/Setup/bin/
+BetterD75/Setup/obj/
+*.user
+.vs/
