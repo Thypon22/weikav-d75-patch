@@ -420,10 +420,12 @@ public partial class App : Application
         SetKeyWrite(KeyWriteState.Writing);
         try
         {
-            bool ok = await Engine.RunOnDevice(d => d.WriteKeyMap(copy));
+            bool written = false;
+            // a receiver that cannot store settings counts as "not connected": the map is written when the cable comes
+            bool ok = await Engine.RunOnDevice(d => { if (d.CanConfigure) { d.WriteKeyMap(copy); written = true; } });
             if (KeyWrite != KeyWriteState.Writing) return; // edited again meanwhile: a new write is queued
-            if (ok) { Config.KeyMap.Written = true; SaveSoon(); }
-            SetKeyWrite(ok ? KeyWriteState.Written : KeyWriteState.NoDevice);
+            if (ok && written) { Config.KeyMap.Written = true; SaveSoon(); }
+            SetKeyWrite(ok && written ? KeyWriteState.Written : KeyWriteState.NoDevice);
         }
         catch (Exception ex)
         {

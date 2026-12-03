@@ -337,6 +337,8 @@ public partial class KeysPage : UserControl
         {
             App.KeyWriteState.Pending or App.KeyWriteState.Writing => (Loc.T("Scrittura nella tastiera…", "Writing to the keyboard…"), "Warn"),
             App.KeyWriteState.Written => (Loc.T("Salvato nella tastiera", "Saved in the keyboard"), "Good"),
+            App.KeyWriteState.NoDevice when App.Current.Engine.StreamOnlyReceiver =>
+                (Loc.T("Questo ricevitore 2.4 GHz non salva i tasti: verranno scritti quando colleghi il cavo", "This 2.4 GHz receiver cannot store keys: they will be written when you connect the cable"), "Warn"),
             App.KeyWriteState.NoDevice => (Loc.T("Tastiera non collegata: le modifiche verranno scritte quando la colleghi", "Keyboard not connected: changes will be written when you plug it in"), "Warn"),
             App.KeyWriteState.Error => (Loc.T("Scrittura non riuscita: riprova modificando un tasto", "Write failed: change a key to retry"), "Warn"),
             _ => (Map.Written ? Loc.T("Tasti salvati nella tastiera", "Keys saved in the keyboard") : Loc.T("Le modifiche vengono scritte subito nella tastiera", "Changes are written to the keyboard right away"), "Sub"),

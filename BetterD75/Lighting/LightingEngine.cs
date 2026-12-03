@@ -59,11 +59,20 @@ public sealed class LightingEngine : IDisposable
 
     public void Start() => _thread.Start();
 
+    /// <summary>True when only a 2.4 GHz receiver that cannot configure the keyboard is connected.</summary>
+    public bool UnsupportedDongle { get; private set; }
+
     /// <summary>True when the keyboard is connected through the 2.4 GHz receiver.</summary>
     public bool Wireless => _device?.Wireless == true;
 
     /// <summary>True when effects are streamed live (always on the cable; on 2.4 GHz only with the experimental option).</summary>
-    public bool IsStreaming => _device is { } d && (!d.Wireless || (_config.WirelessStreaming && d.CanStream));
+    public bool IsStreaming => _device is { } d && (!d.Wireless || ((_config.WirelessStreaming || !d.CanConfigure) && d.CanStream));
+
+    /// <summary>
+    /// True on a 2.4 GHz receiver without the configuration channel: nothing can be stored in the keyboard, so effects
+    /// are streamed experimentally (always on: it is the only thing that can work).
+    /// </summary>
+    public bool StreamOnlyReceiver => _device is { Wireless: true, CanConfigure: false };
 
     /// <summary>Raised (engine thread) when the connection appears, disappears or changes between cable and 2.4 GHz.</summary>
     public event Action? WirelessChanged;
@@ -157,6 +166,8 @@ public sealed class LightingEngine : IDisposable
             if (_device == null && now >= nextConnectTry)
             {
                 try { _device = D75Device.TryOpen(); } catch { _device = null; }
+                if (_device == null) { try { UnsupportedDongle = D75Device.IsUnsupportedDonglePresent(); } catch { UnsupportedDongle = false; } }
+                else UnsupportedDongle = false;
                 nextConnectTry = now + 2;
                 hasSent = false;
                 if (_device != null)

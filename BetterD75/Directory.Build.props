@@ -1,7 +1,7 @@
 ﻿<Project>
   <!-- shared by Better D75 and its setup -->
   <PropertyGroup>
-    <Version>0.8.0</Version>
+    <Version>0.8.1</Version>
     <Product>Better D75</Product>
   </PropertyGroup>
 </Project>

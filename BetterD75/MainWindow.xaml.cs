@@ -180,13 +180,22 @@ public partial class MainWindow : Window
         var s = _app.Engine.State;
         (string text, string brush) = s switch
         {
+            DeviceState.Connected when _app.Engine.StreamOnlyReceiver => (Loc.T("D75 collegata (2.4 GHz, sperimentale)", "D75 connected (2.4 GHz, experimental)"), "Warn"),
             DeviceState.Connected when _app.Engine.Wireless => (Loc.T("D75 collegata (2.4 GHz)", "D75 connected (2.4 GHz)"), "Good"),
             DeviceState.Connected => (Loc.T("D75 collegata", "D75 connected"), "Good"),
             DeviceState.Paused => (Loc.T("Luci in pausa", "Lighting paused"), "Warn"),
+            _ when _app.Engine.UnsupportedDongle => (Loc.T("Ricevitore 2.4 GHz: per luci e tasti collega il cavo", "2.4 GHz receiver: connect the cable for lighting and keys"), "Warn"),
             _ => (Loc.T("Tastiera non trovata", "Keyboard not found"), "Warn"),
         };
         if (_app.Engine.Paused && s != DeviceState.Searching) (text, brush) = (Loc.T("Luci in pausa", "Lighting paused"), "Warn");
         StatusText.Text = text;
+        StatusPill.ToolTip = _app.Engine.StreamOnlyReceiver
+            ? Loc.T("Questo ricevitore non permette di salvare nulla nella tastiera (nemmeno al software originale). Better D75 prova a inviarle direttamente gli effetti: è sperimentale e potrebbe non avere effetto. Tasti, macro e luci salvate si impostano con il cavo e poi funzionano anche in 2.4 GHz.",
+                    "This receiver cannot store anything in the keyboard (not even with the vendor app). Better D75 tries to stream the effects to it directly: this is experimental and may have no effect. Keys, macros and stored lighting are set over the cable and then work over 2.4 GHz too.")
+            : _app.Engine.UnsupportedDongle && s == DeviceState.Searching
+            ? Loc.T("Questo ricevitore trasmette i tasti ma non permette di configurare la tastiera (nemmeno al software originale). Imposta tasti, macro e luci salvate con il cavo: restano nella tastiera e funzionano anche in 2.4 GHz.",
+                    "This receiver carries the keys but cannot configure the keyboard (not even with the vendor app). Set keys, macros and stored lighting over the cable: they stay in the keyboard and work over 2.4 GHz too.")
+            : null;
         StatusDot.Fill = (Brush)FindResource(brush);
         PauseButton.Content = _app.Engine.Paused ? Loc.T("Riprendi luci", "Resume lighting") : Loc.T("Pausa luci", "Pause lighting");
         FpsText.Text = s != DeviceState.Connected || _app.Engine.Paused ? ""

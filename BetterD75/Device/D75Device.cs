@@ -22,25 +22,40 @@ public sealed class D75Device : IDisposable
     /// <summary>True when the keyboard is reached through the 2.4 GHz receiver instead of the cable.</summary>
     public bool Wireless { get; private init; }
     /// <summary>False when the connection has no streaming channel (frames cannot be sent).</summary>
-    public bool CanStream => _streamWriter != null && _control != null;
+    public bool CanStream => _streamWriter != null;
     /// <summary>False when the connection cannot set the keyboard's own idle timers (no short-command channel).</summary>
     public bool CanSetIdleTimers => _control != null;
+    /// <summary>
+    /// False on receivers without the configuration channel: stored lighting, key map and macros cannot be written,
+    /// only frames streamed (experimental, without the "frame follows" command that needs FF03).
+    /// </summary>
+    public bool CanConfigure => _config != null;
     private const int ConfigReportLength = 620;
 
-    private readonly SafeFileHandle _config;   // FF02
+    private readonly SafeFileHandle? _config;   // FF02 (absent on some 2.4 GHz receivers)
     private readonly SafeFileHandle? _control;  // FF03 (absent on the 2.4 GHz receiver)
-    private readonly SafeFileHandle? _stream;   // FF55 (absent on the 2.4 GHz receiver)
+    private readonly SafeFileHandle? _stream;   // FF55 (absent on some 2.4 GHz receivers)
     private readonly FileStream? _streamWriter;
     private readonly int _configLength;
     private readonly byte[] _page = new byte[64];
     private readonly byte[] _short = new byte[8];
     private readonly object _io = new();
 
-    private D75Device(SafeFileHandle config, int configLength, SafeFileHandle? control, SafeFileHandle? stream)
+    private D75Device(SafeFileHandle? config, int configLength, SafeFileHandle? control, SafeFileHandle? stream)
     {
         _config = config; _control = control; _stream = stream;
         _configLength = configLength > 0 ? configLength : ConfigReportLength;
         if (_stream != null) _streamWriter = new FileStream(_stream, FileAccess.Write, 64, false);
+    }
+
+    /// <summary>
+    /// True when a 2.4 GHz receiver is plugged in but has neither the configuration channel (FF02) nor the streaming
+    /// channel (FF55): it only carries the keys, so Better D75 can do nothing through it.
+    /// </summary>
+    public static bool IsUnsupportedDonglePresent()
+    {
+        var all = HidNative.Enumerate(DongleVidPid);
+        return all.Count > 0 && !all.Any(i => i.UsagePage is 0xFF02 or 0xFF55);
     }
 
     /// <summary>True when the keyboard is plugged in with the cable.</summary>
@@ -50,29 +65,36 @@ public sealed class D75Device : IDisposable
     public static D75Device? TryOpen() => TryOpen(VidPid, false) ?? TryOpen(DongleVidPid, true);
 
     /// <summary>
-    /// Like the vendor app, only the configuration channel (FF02) is required; the short-command (FF03) and
-    /// streaming (FF55) channels are used when present. The 2.4 GHz receiver exposes FF02 only.
+    /// The cable needs all three channels. On the 2.4 GHz receiver, like the vendor app, the configuration channel (FF02)
+    /// is enough; receivers that only have the streaming channel (FF55) are opened too, for the experimental streaming.
     /// </summary>
     private static D75Device? TryOpen(string vidPid, bool wireless)
     {
         var all = HidNative.Enumerate(vidPid);
         var cfg = all.FirstOrDefault(i => i.UsagePage == 0xFF02);
         var ctl = all.FirstOrDefault(i => i.UsagePage == 0xFF03);
-        var str = all.FirstOrDefault(i => i.UsagePage == 0xFF55);
-        if (cfg == null || (!wireless && (ctl == null || str == null))) return null;
+        var str = all.FirstOrDefault(i => i.UsagePage == 0xFF55 && i.OutputLength == 64);
+        if (!wireless && (cfg == null || ctl == null || str == null)) return null;
+        if (wireless && cfg == null && str == null) return null;
 
-        var hc = HidNative.Open(cfg.Path);
-        if (hc.IsInvalid) { hc.Dispose(); return null; }
-        SafeFileHandle? hs = ctl != null ? HidNative.Open(ctl.Path) : null;
-        SafeFileHandle? ho = str != null ? HidNative.Open(str.Path) : null;
-        if (hs is { IsInvalid: true }) { hs.Dispose(); hs = null; }
-        if (ho is { IsInvalid: true }) { ho.Dispose(); ho = null; }
-        if (!wireless && (hs == null || ho == null))
+        SafeFileHandle? Open(HidNative.HidInterface? i)
         {
-            hc.Dispose(); hs?.Dispose(); ho?.Dispose();
+            if (i == null) return null;
+            var h = HidNative.Open(i.Path);
+            if (!h.IsInvalid) return h;
+            h.Dispose();
             return null;
         }
-        return new D75Device(hc, cfg.FeatureLength, hs, ho) { Wireless = wireless };
+        var hc = Open(cfg);
+        var hs = Open(ctl);
+        var ho = Open(str);
+        bool ok = wireless ? hc != null || ho != null : hc != null && hs != null && ho != null;
+        if (!ok)
+        {
+            hc?.Dispose(); hs?.Dispose(); ho?.Dispose();
+            return null;
+        }
+        return new D75Device(hc, cfg?.FeatureLength ?? 0, hs, ho) { Wireless = wireless };
     }
 
     /// <summary>Text describing the keyboard's USB interfaces, for bug reports.</summary>
@@ -97,13 +119,17 @@ public sealed class D75Device : IDisposable
     /// <summary>Streams one frame. <paramref name="rgb"/> holds 3 bytes per matrix index (306 bytes).</summary>
     public void SendFrame(ReadOnlySpan<byte> rgb)
     {
-        if (_streamWriter == null || _control == null) throw new IOException("D75: no streaming channel on this connection");
+        if (_streamWriter == null) throw new IOException("D75: no streaming channel on this connection");
         lock (_io)
         {
-            Array.Clear(_short);
-            _short[0] = 0x08; _short[1] = 0x06;
-            if (!HidNative.HidD_SetFeature(_control, _short, _short.Length))
-                throw new IOException("D75: frame header rejected");
+            // "a frame follows" goes through FF03; receivers without it get the pages alone (experimental)
+            if (_control != null)
+            {
+                Array.Clear(_short);
+                _short[0] = 0x08; _short[1] = 0x06;
+                if (!HidNative.HidD_SetFeature(_control, _short, _short.Length))
+                    throw new IOException("D75: frame header rejected");
+            }
             for (int p = 0; p < 5; p++)
             {
                 Array.Clear(_page);
@@ -176,6 +202,9 @@ public sealed class D75Device : IDisposable
 
     private void SendConfig(byte[] b, string what)
     {
+        if (_config == null)
+            throw new IOException(UI.Loc.T("Questo ricevitore 2.4 GHz non permette di salvare nella tastiera: collega il cavo.",
+                                           "This 2.4 GHz receiver cannot store settings in the keyboard: connect the cable."));
         // the report must have exactly the length the interface declares (620 on the cable)
         if (b.Length != _configLength) Array.Resize(ref b, _configLength);
         lock (_io)
@@ -189,7 +218,7 @@ public sealed class D75Device : IDisposable
     public void Dispose()
     {
         try { _streamWriter?.Dispose(); } catch { }
-        _config.Dispose(); _control?.Dispose(); _stream?.Dispose();
+        _config?.Dispose(); _control?.Dispose(); _stream?.Dispose();
     }
 }
 
