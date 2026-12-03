@@ -66,11 +66,12 @@ public sealed class LightingEngine : IDisposable
     public bool Wireless => _device?.Wireless == true;
 
     /// <summary>True when effects are streamed live (always on the cable; on 2.4 GHz only with the experimental option).</summary>
-    public bool IsStreaming => _device is { } d && (!d.Wireless || ((_config.WirelessStreaming || !d.CanConfigure) && d.CanStream));
+    public bool IsStreaming => _device is { } d && (!d.Wireless || (_config.WirelessStreaming && d.CanConfigure && d.CanStream));
 
     /// <summary>
-    /// True on a 2.4 GHz receiver without the configuration channel: nothing can be stored in the keyboard, so effects
-    /// are streamed experimentally (always on: it is the only thing that can work).
+    /// True on a 2.4 GHz receiver without the configuration channel: nothing can be stored in the keyboard, and
+    /// streaming without the 08 06 header freezes the keyboard (tested on real hardware, 0.8.1), so nothing is sent at all:
+    /// the keyboard keeps its own stored lighting.
     /// </summary>
     public bool StreamOnlyReceiver => _device is { Wireless: true, CanConfigure: false };
 
@@ -210,7 +211,12 @@ public sealed class LightingEngine : IDisposable
 
             // Send to the keyboard at most Fps times per second and only when the colours changed:
             // every packet keeps the keyboard's controller busy, and it shares the USB interface with the keys.
-            if (_device != null && !_paused && !IsStreaming)
+            if (_device is { CanConfigure: false } && !IsStreaming)
+            {
+                // receiver that can only pass keys through: never write anything to it
+                SetState(_paused ? DeviceState.Paused : DeviceState.Connected);
+            }
+            else if (_device != null && !_paused && !IsStreaming)
             {
                 // standby without streaming: switch the stored lighting off, and back on at the first touch
                 if (_standbyAsleep != _staticAsleep)
@@ -374,7 +380,7 @@ public sealed class LightingEngine : IDisposable
     /// <summary>Puts the keyboard on the lighting it keeps when Better D75 is not streaming.</summary>
     private void ApplyFallback()
     {
-        if (_device == null) return;
+        if (_device is not { CanConfigure: true }) return;
         var f = _config.Fallback;
         try
         {
