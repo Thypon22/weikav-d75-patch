@@ -124,6 +124,45 @@ public sealed class LightingEngine : IDisposable
 
     private long _lastKeyTicks;
 
+    private int _held;
+    private long _lastReleaseTicks;
+
+    /// <summary>Any key pressed or released on the keyboard (not only the lit ones): used to keep the USB quiet while keys are held.</summary>
+    public void PostHeld(bool down)
+    {
+        long t = Stopwatch.GetTimestamp();
+        if (down) Interlocked.Increment(ref _held);
+        else
+        {
+            if (Interlocked.Decrement(ref _held) < 0) Interlocked.Exchange(ref _held, 0);
+            Volatile.Write(ref _lastReleaseTicks, t);
+        }
+        Volatile.Write(ref _lastKeyTicks, t);
+    }
+
+    /// <summary>Longest pause in sending while a key stays held (a held key, or a release the keyboard never reported).</summary>
+    private const double MaxHoldOffSeconds = 0.75;
+
+    /// <summary>Quiet time after a key release, so the next press is not reported while the keyboard is busy with colours.</summary>
+    private const double ReleaseQuietSeconds = 0.03;
+
+    /// <summary>
+    /// With "typing first" on, nothing is sent while a key is held: a colour packet arriving while a key is down can make
+    /// the keyboard report the release late, and Windows then repeats the letter (coooooome).
+    /// </summary>
+    private bool HoldOff
+    {
+        get
+        {
+            if (!_config.TypingSafe) return false;
+            if (Stopwatch.GetElapsedTime(Volatile.Read(ref _lastReleaseTicks)).TotalSeconds < ReleaseQuietSeconds) return true;
+            double sinceKey = Stopwatch.GetElapsedTime(Volatile.Read(ref _lastKeyTicks)).TotalSeconds;
+            // a release lost while Windows was locked or on a UAC prompt must not slow things down forever
+            if (sinceKey > 3) Interlocked.Exchange(ref _held, 0);
+            return Volatile.Read(ref _held) > 0 && sinceKey < MaxHoldOffSeconds;
+        }
+    }
+
     /// <summary>Updates per second while typing, when <see cref="AppConfig.TypingSafe"/> is on.</summary>
     public const int TypingFps = 15;
 
@@ -240,7 +279,7 @@ public sealed class LightingEngine : IDisposable
                 if (_device.Wireless) fps = Math.Min(fps, AppConfig.WirelessFps);
                 bool due = now - lastSend >= 1.0 / fps - 0.002;
                 bool changed = !hasSent || !_frame.AsSpan().SequenceEqual(lastSent);
-                if (due && (changed || now - lastSend >= KeepAliveSeconds))
+                if (due && !HoldOff && (changed || now - lastSend >= KeepAliveSeconds))
                 {
                     try
                     {

@@ -466,7 +466,7 @@
                                 <CheckBox x:Name="AutoStartCheck" Content="{ui:T It='Avvia Better D75 insieme a Windows (parte nascosto, vicino all\'orologio)', En='Start Better D75 with Windows (hidden, next to the clock)'}" Click="AutoStart_Click"/>
                                 <CheckBox Content="{ui:T It='Gli effetti reattivi rispondono solo ai tasti della D75 (ignora altre tastiere)', En='Reactive effects respond only to the D75 (ignore other keyboards)'}" IsChecked="{Binding OnlyD75Input}"/>
                                 <CheckBox IsChecked="{Binding TypingSafe}" Margin="0,6,0,0">
-                                    <TextBlock TextWrapping="Wrap" Text="{ui:T It='Priorità alla scrittura: mentre scrivi manda al massimo 15 aggiornamenti al secondo (consigliato contro lettere ripetute o in ritardo)', En='Typing first: while you type, send at most 15 updates per second (recommended against repeated or late letters)'}"/>
+                                    <TextBlock TextWrapping="Wrap" Text="{ui:T It='Priorità alla scrittura: mentre scrivi manda al massimo 15 aggiornamenti al secondo e niente mentre tieni premuto un tasto (consigliato contro lettere ripetute o in ritardo)', En='Typing first: while you type, send at most 15 updates per second and nothing while a key is held (recommended against repeated or late letters)'}"/>
                                 </CheckBox>
                                 <TextBlock Style="{StaticResource Caption}" Text="{Binding Fps, Converter={StaticResource Fmt}, ConverterParameter='Aggiornamenti al secondo verso la tastiera: {0}|Updates sent to the keyboard per second: {0}'}"/>
                                 <Slider Width="300" HorizontalAlignment="Left" Minimum="10" Maximum="60" Value="{Binding Fps}"/>

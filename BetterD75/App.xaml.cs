@@ -92,6 +92,7 @@ public partial class App : Application
         {
             Keyboard = new RawKeyboard { OnlyD75 = Config.OnlyD75Input };
             Keyboard.Key += (i, down) => Engine.PostKey(i, down);
+            Keyboard.Output += (_, down) => Engine.PostHeld(down);
         }
         catch (Exception ex)
         {
